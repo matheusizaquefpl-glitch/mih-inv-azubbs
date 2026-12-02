@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Inventário MiH</title>
+<meta name="theme-color" content="#f7a600">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Inventário MiH">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="config.js"></script>
+<style>html{-webkit-text-size-adjust:100%}body{margin:0;padding:0}</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* layout: coluna única de celular; cabeçalho com progresso, filtros fixos, cartões que abrem */
+:root{color-scheme:light;--bg:#f6f7f9;--card:#fff;--fg:#1c1c1b;--mut:#5d6775;--line:#dde1e7;--accent:#007fb8;--onaccent:#fff;--blue:#009ee3;--gold:#f7a600;--goldsoft:#fff4d9;
+--ok:#1d7a46;--warn:#a8322c;--off:#a8322c;--note:#fff4d9;--body:"Source Sans 3",system-ui,sans-serif;--head:"Baloo Thambi 2","Source Sans 3",sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--body)}
+.wrap{max-width:640px;margin:0 auto;padding-block:16px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:700 1.5rem var(--head);margin:0}
+.sub{color:var(--mut);margin:2px 0 10px;font-variant-numeric:tabular-nums}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);width:0}
+#sync{font-size:.85rem;margin:8px 0 0;color:var(--mut)}#sync.bad{color:var(--off);font-weight:600}
+.filters{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+select,input,textarea,button,.btn{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:46px;padding:8px 12px}
+select,input,textarea{width:100%}
+button,.btn{cursor:pointer;font-weight:600;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.top{all:unset;display:flex;gap:12px;width:100%;box-sizing:border-box;padding:14px;cursor:pointer;align-items:flex-start}
+.top:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.num{font:700 1.1rem var(--head);min-width:2ch;color:var(--accent)}
+.info{flex:1;min-width:0}.name{font:600 1.05rem var(--head);display:block}.where{color:var(--mut);font-size:.9rem;display:block}
+.st{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.st[data-s="Pendente"]{color:var(--mut)}.st[data-s="Visitada"]{color:var(--ok)}.st[data-s="Reagendar"]{color:var(--warn)}.st[data-s="Desativada"]{color:var(--off)}
+.body{border-top:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:12px}
+.body p{margin:0}.small{font-size:.9rem;color:var(--mut)}
+.note{background:var(--note);padding:10px;border-radius:8px;font-size:.9rem}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.eq{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.eq label{flex:1;min-width:0}.eq button{width:48px;flex:none;font-size:1.4rem}.eq input{width:64px;flex:none;text-align:center;font-variant-numeric:tabular-nums}
+.item{border-bottom:1px solid var(--line);padding-bottom:10px}
+.def{margin-top:6px;font-size:.9rem;color:var(--mut)}.def input{min-height:40px}
+.states{display:grid;grid-template-columns:1fr 1fr;gap:8px}.states button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+h2{font:600 1rem var(--head);margin:22px 0 8px}
+#totals,.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 14px;font-variant-numeric:tabular-nums}
+#totals div,.box div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}#totals div:last-child,.box div:last-child{border:0;font-weight:700}
+#export{width:100%;margin-top:10px}
+h3{font:700 .8rem var(--head);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:8px 0 0;border-top:2px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font:600 1rem var(--head);padding:12px 0}
+.review{display:block;color:var(--warn);font-size:.85rem;font-weight:700}.review.ok{color:var(--ok)}
+.confirm{display:flex;flex-direction:column;gap:8px}
+select.missing,input.missing{border:2px solid var(--warn);background:var(--note)}
+/* etiquetas no estilo de quadro de tarefas e espaçamento para celular */
+body{font-size:17px}
+.labels{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.tag{display:inline-block;padding:4px 10px;border-radius:6px;font-size:.82rem;font-weight:700;line-height:1.35;color:#fff;text-transform:none;letter-spacing:0;white-space:nowrap}
+.tag.blue{background:#0c66e4}.tag.red{background:#c9372c}.tag.green{background:#1f845a}
+.tag.st[data-s="Pendente"]{background:#596773;color:#fff}.tag.st[data-s="Visitada"]{background:#1f845a;color:#fff}
+.tag.st[data-s="Reagendar"]{background:#6e5dc6;color:#fff}.tag.st[data-s="Desativada"]{background:#2c333a;color:#fff}
+.top{padding:16px}.name{font-size:1.15rem;line-height:1.3;overflow-wrap:anywhere}.where{font-size:.95rem;margin-top:2px}
+.body{gap:16px;padding:16px}.small{font-size:.95rem}label.small{display:block;margin-bottom:4px}
+select,input,textarea,button,.btn{min-height:50px}
+.row>*{flex:1 1 140px;min-width:0}
+.eq{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;gap:8px}
+.eq label{grid-column:1/-1;font-weight:600}
+.eq button{width:auto}.eq input{width:100%}
+.def label{font-weight:400}
+.item{padding-bottom:14px}
+.states button{padding-inline:6px}
+#totals div,.box div{gap:14px}#totals div span:last-child,.box div span:last-child{text-align:right;flex:none;max-width:50%}
+select.missing,input.missing{border:2px solid #c9372c;background:var(--card)}
+.kind{display:flex;justify-content:space-between;gap:12px;font-weight:700;margin-bottom:10px}
+.model{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.item>button{width:100%}.remove{color:var(--off)}
+/* identidade Market in Home */
+body{font-size:17.5px}
+.brand{padding:12px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+.logo{max-width:608px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:24px;padding:18px 18px 14px;text-align:center;box-shadow:0 6px 18px rgba(20,30,50,.08)}
+.logo img{display:block;width:100%;max-width:270px;margin:0 auto}
+.logo p{margin:4px 0 12px;color:var(--accent);font:600 .95rem var(--head)}
+.logo span{display:inline-block;background:var(--goldsoft);border:1.5px solid var(--gold);border-radius:999px;padding:3px 18px;font:700 1rem var(--head);color:#1c1c1b}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.bar i{background:var(--gold)}
+#list>h2{color:var(--accent);font-size:1.05rem;border-left:4px solid var(--gold);padding-left:10px}
+.card{box-shadow:0 1px 3px rgba(20,30,50,.07);border-radius:14px}
+.name{font-size:1.2rem}
+.body{background:var(--bg);padding:12px}
+.section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:14px}
+.section h3{margin:-14px -14px 0;padding:10px 14px;border:0;border-bottom:3px solid var(--gold);color:var(--accent);font:700 1.15rem var(--head);letter-spacing:0;text-transform:none}
+.states button[aria-pressed="true"]{box-shadow:inset 0 -4px 0 var(--gold)}
+.item{border:1px solid var(--line);border-radius:10px;padding:0;overflow:hidden}
+.item .kind{all:unset;box-sizing:border-box;display:flex;width:100%;align-items:center;gap:10px;padding:12px;cursor:pointer;min-height:58px;margin:0}
+.item .kind:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.kind .what{flex:1;min-width:0;font-weight:700}
+.kind .what small{display:block;font-weight:400;font-size:.95rem;color:var(--mut);overflow-wrap:anywhere}
+.kind .count{font-weight:700;color:var(--accent)}
+.kind .sign{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem;font-weight:700;background:var(--goldsoft);border:2px solid var(--gold);color:var(--accent)}
+.item.open .kind{background:var(--goldsoft)}.item.open .sign{background:var(--gold);color:#fff}
+.panel{padding:12px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line)}
+.model{margin:0}
+.panel>button{width:100%;color:var(--accent);border:2px solid var(--accent)}
+.panel>button.done{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+#newButton{width:100%;border:2px solid var(--accent);color:var(--accent);margin-bottom:6px}
+#newForm{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+#nWhy{margin:0;font-size:.95rem;color:var(--accent);font-weight:600}#nWhy:empty{display:none}
+#newForm label{font-size:.95rem;color:var(--mut)}#nMsg{margin:0;color:var(--off);font-weight:600}
+.dropStore{color:var(--off)}
+#login{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.lbox{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px;text-align:center;box-shadow:0 6px 18px rgba(20,30,50,.08)}
+.lbox img{align-self:center;border-radius:20px}.lbox h2{margin:0;color:var(--accent);font-size:1.3rem}
+.lbox label{text-align:left;font-size:.95rem;color:var(--mut)}
+#lpin{text-align:center;font-size:1.6rem;letter-spacing:.5em}
+#lmsg,#smsg{margin:0;color:var(--off);font-weight:600;min-height:1.2em}
+#lf,#sf{display:flex;flex-direction:column;gap:10px}
+.link{background:none;border:0;color:var(--accent);text-decoration:underline;min-height:44px}
+#logout{width:100%;margin-top:10px;color:var(--mut)}
+#pushBtn{width:100%;margin-top:10px;border:2px solid var(--accent);color:var(--accent)}
+#pushHint{margin:8px 0 0;color:var(--mut)}
+</style>
+<div id="login" hidden>
+  <div class="lbox">
+    <img src="apple-touch-icon.png" alt="Market in Home" width="84" height="84">
+    <h2>Inventário MiH</h2>
+    <form id="lf" novalidate>
+      <label for="lname">Quem é você?</label>
+      <select id="lname" aria-describedby="lmsg"></select>
+      <label for="lpin">PIN de 4 números</label>
+      <input id="lpin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-describedby="lmsg">
+      <p id="lmsg" role="status"></p>
+      <button type="submit" class="primary">Entrar</button>
+      <button type="button" id="toSign" class="link">Primeiro acesso? Criar o meu PIN</button>
+    </form>
+    <form id="sf" hidden novalidate>
+      <label for="sname">Seu nome</label>
+      <input id="sname" type="text" maxlength="40" autocomplete="off" aria-describedby="smsg">
+      <label for="scode">Código da equipe</label>
+      <input id="scode" type="text" maxlength="30" autocomplete="off" autocapitalize="characters" aria-describedby="smsg">
+      <label for="spin">Crie um PIN de 4 números</label>
+      <input id="spin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-describedby="smsg">
+      <label for="spin2">Repita o PIN</label>
+      <input id="spin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-describedby="smsg">
+      <p id="smsg" role="status"></p>
+      <button type="submit" class="primary">Criar PIN e entrar</button>
+      <button type="button" id="toIn" class="link">Já tenho PIN</button>
+    </form>
+  </div>
+</div>
+<header class="brand"><div class="logo"><img src="data:image/png;base64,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" alt="Market in Home"><p>comodidade sem sair de casa</p><span>Inventário de lojas</span></div></header>
+<div class="wrap">
+  <h1 class="sr">Inventário MiH</h1>
+  <p class="sub" id="progress"></p>
+  <div class="bar"><i id="fill"></i></div>
+  <p id="sync" role="status">Conectando…</p>
+  <div class="filters">
+    <select id="route" aria-label="Rota"></select>
+    <select id="status" aria-label="Situação"></select>
+    <input id="search" type="search" placeholder="Buscar condomínio ou bairro" aria-label="Buscar">
+  </div>
+  <button id="newButton" type="button" aria-expanded="false">+ Nova loja</button>
+  <form id="newForm" hidden novalidate>
+    <label for="nNome">Nome do condomínio ou local</label><input id="nNome" maxlength="80">
+    <label for="nEnd">Endereço com número</label><input id="nEnd" maxlength="140">
+    <label for="nBairro">Bairro</label><input id="nBairro" maxlength="60">
+    <label for="nCidade">Cidade</label><input id="nCidade" maxlength="60">
+    <label for="nRota">Rota</label><select id="nRota" aria-describedby="nWhy"></select>
+    <p id="nWhy" role="status"></p>
+    <p id="nMsg" role="status"></p>
+    <button type="submit" class="primary">Salvar loja</button>
+    <button type="button" id="nCancel">Cancelar</button>
+  </form>
+  <div id="list"></div>
+  <details><summary>Total de equipamentos</summary><div id="totals"></div></details>
+  <details><summary>Equipamentos por dono</summary><div id="eqowners" class="box"></div></details>
+  <details><summary>Estruturas por situação</summary><div id="owners" class="box"></div></details>
+  <button id="export" hidden>Baixar planilha Excel</button>
+  <button id="pushBtn" type="button" hidden></button>
+  <p id="pushHint" class="small" hidden></p>
+  <button id="logout" type="button" hidden></button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script>
+const LOJAS = [{"id": 1, "nome": "Spazio Palazzo di Spagna", "cidade": "Piracicaba", "bairro": "Piracicamirim", "end": "AVENIDA PIRACICAMIRIM - Nº 3039 - BAIRRO: PIRACICAMIRIM", "rota": "R1 - Dois Córregos / Piracicamirim", "parada": 1, "mapa": "https://www.google.com/maps/search/?api=1&query=AVENIDA%20PIRACICAMIRIM%2C%203039%2C%20PIRACICAMIRIM%2C%20Piracicaba%2C%20SP", "estrutura": "SALA", "dono": "Rafael Moraes", "obs": "", "donoEst": "SPAGNA", "situ": "Do condomínio", "quem": ""}, {"id": 2, "nome": "Parque Premiatto", "cidade": "Piracicaba", "bairro": "Piracicamirim", "end": "AV DOIS CORREGOS - Nº 1001 - BAIRRO: PIRACICAMIRIM", "rota": "R1 - Dois Córregos / Piracicamirim", "parada": 2, "mapa": "https://www.google.com/maps/search/?api=1&query=AV%20DOIS%20CORREGOS%2C%201001%2C%20PIRACICAMIRIM%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 6,0 x 2,5", "dono": "Market in Home", "obs": "", "donoEst": "MARKET IN HOME", "situ": "Própria (Market in Home)", "quem": ""}, {"id": 3, "nome": "Pôr do Sol", "cidade": "Piracicaba", "bairro": "Piracicamirim", "end": "RUA ROBERTO MANGE - Nº 405 - BAIRRO - PIRACICAMIRIM", "rota": "R1 - Dois Córregos / Piracicamirim", "parada": 3, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%20ROBERTO%20MANGE%2C%20405%2C%20PIRACICAMIRIM%2C%20Piracicaba%2C%20SP", "estrutura": "SALA", "dono": "Market in Home", "obs": "", "donoEst": "POR DO SOL", "situ": "Do condomínio", "quem": ""}, {"id": 4, "nome": "Las Rocas", "cidade": "Piracicaba", "bairro": "Piracicamirim", "end": "AVENIDA RIO DAS PEDRAS - Nº 2020 - BAIRRO: PIRACICAMIRIM", "rota": "R1 - Dois Córregos / Piracicamirim", "parada": 4, "mapa": "https://www.google.com/maps/search/?api=1&query=AVENIDA%20RIO%20DAS%20PEDRAS%2C%202020%2C%20PIRACICAMIRIM%2C%20Piracicaba%2C%20SP", "estrutura": "CONTAINER - 6,0 x 2,5", "dono": "Market in Home", "obs": "", "donoEst": "BAUMA", "situ": "Alugada", "quem": "Bauma Container"}, {"id": 5, "nome": "Novitalia", "cidade": "Piracicaba", "bairro": "Jardim Elite", "end": "RUA LUIS RASERA - Nº 300 - BAIRRO: JARDIM ELITE", "rota": "R1 - Dois Córregos / Piracicamirim", "parada": 5, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%20LUIS%20RASERA%2C%20300%2C%20JARDIM%20ELITE%2C%20Piracicaba%2C%20SP", "estrutura": "SALA", "dono": "Rafael Moraes", "obs": "", "donoEst": "NOVITALIA", "situ": "Do condomínio", "quem": ""}, {"id": 6, "nome": "Ilha de Bali", "cidade": "Piracicaba", "bairro": "Dois Córregos", "end": "RUA PAULO CESÁR RASERA - Nº 55 - BAIRRO: DOIS CORREGOS", "rota": "R1 - Dois Córregos / Piracicamirim", "parada": 6, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%20PAULO%20CES%C3%81R%20RASERA%2C%2055%2C%20DOIS%20CORREGOS%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 4,0 x 3,0", "dono": "Market in Home", "obs": "", "donoEst": "EDUARDO ADAME", "situ": "Garantia do investidor", "quem": "Eduardo Adame"}, {"id": 7, "nome": "Las Palmas", "cidade": "Piracicaba", "bairro": "Nova Iguaçu", "end": "AVENIDA DOIS CORREGOS - Nº 3966 - BAIRRO - NOVA IGUAÇU", "rota": "R1 - Dois Córregos / Piracicamirim", "parada": 7, "mapa": "https://www.google.com/maps/search/?api=1&query=AVENIDA%20DOIS%20CORREGOS%2C%203966%2C%20NOVA%20IGUA%C3%87U%2C%20Piracicaba%2C%20SP", "estrutura": "SALA", "dono": "Camila e Richard", "obs": "", "donoEst": "LAS PALMAS", "situ": "Do condomínio", "quem": ""}, {"id": 8, "nome": "Del Giardino II", "cidade": "Piracicaba", "bairro": "Jardim Nova Iguaçu", "end": "AV. DOIS CORREGOS - Nº 4455 - JARDIM NOVA IGUAÇU", "rota": "R1 - Dois Córregos / Piracicamirim", "parada": 8, "mapa": "https://www.google.com/maps/search/?api=1&query=AV.%20DOIS%20CORREGOS%2C%204455%2C%20JARDIM%20NOVA%20IGUA%C3%87U%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 4,0 x 3,0", "dono": "Market in Home", "obs": "", "donoEst": "EDUARDO ADAME", "situ": "Garantia do investidor", "quem": "Eduardo Adame"}, {"id": 9, "nome": "Piazza Florença", "cidade": "Piracicaba", "bairro": "Campestre", "end": "AV LARANJAL PAULISTA - Nº 1423 - BAIRRO: CAMPESTRE", "rota": "R2 - Campestre / Nova Suíça", "parada": 1, "mapa": "https://www.google.com/maps/search/?api=1&query=AV%20LARANJAL%20PAULISTA%2C%201423%2C%20CAMPESTRE%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 5,0 x 2,5", "dono": "Market in Home", "obs": "", "donoEst": "EDUARDO ADAME", "situ": "Garantia do investidor", "quem": "Eduardo Adame"}, {"id": 10, "nome": "Parque Pallas", "cidade": "Piracicaba", "bairro": "Campestre", "end": "AVENIDA LARANJAL PAULISTA - Nº 2277 - BAIRRO - CAMPESTRE", "rota": "R2 - Campestre / Nova Suíça", "parada": 2, "mapa": "https://www.google.com/maps/search/?api=1&query=AVENIDA%20LARANJAL%20PAULISTA%2C%202277%2C%20CAMPESTRE%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 5,0 x 2,5", "dono": "Market in Home", "obs": "", "donoEst": "ERIKA TUONO", "situ": "Garantia do investidor", "quem": "Erika Tuono"}, {"id": 11, "nome": "Park Campestre I", "cidade": "Piracicaba", "bairro": "Campestre", "end": "AVENIDA LARANJAL PAULISTA - Nº 2900 - BAIRRO - CAMPESTRE", "rota": "R2 - Campestre / Nova Suíça", "parada": 3, "mapa": "https://www.google.com/maps/search/?api=1&query=AVENIDA%20LARANJAL%20PAULISTA%2C%202900%2C%20CAMPESTRE%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 6,0 x 2,5", "dono": "Rafael Moraes", "obs": "Levantamento diz 'Park Campestre', sem o 'I'. Confirmar.", "donoEst": "RAFAEL MORAES", "situ": "Garantia do investidor", "quem": "Rafael Moraes"}, {"id": 12, "nome": "Nova Suíça II", "cidade": "Piracicaba", "bairro": "Jardim Nova Suíça", "end": "RUA PRINCIPAL 1 - Nº 603 - BAIRRO - JARDIM NOVA SUIÇA", "rota": "R2 - Campestre / Nova Suíça", "parada": 4, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%20PRINCIPAL%201%2C%20603%2C%20JARDIM%20NOVA%20SUI%C3%87A%2C%20Piracicaba%2C%20SP", "estrutura": "CONTAINER - 6,0 x 2,5", "dono": "Rafael Moraes", "obs": "", "donoEst": "BAUMA", "situ": "Alugada", "quem": "Bauma Container"}, {"id": 13, "nome": "Nova Suíça VIII", "cidade": "Piracicaba", "bairro": "Jardim Nova Suíça", "end": "ANDRÉ JOSÉ TUMANG - Nº 1103", "rota": "R2 - Campestre / Nova Suíça", "parada": 5, "mapa": "https://www.google.com/maps/search/?api=1&query=ANDR%C3%89%20JOS%C3%89%20TUMANG%2C%201103%2C%20Piracicaba%2C%20SP", "estrutura": "CONTAINER - 6,0 x 2,5", "dono": "Market in Home", "obs": "", "donoEst": "BAUMA", "situ": "Alugada", "quem": "Bauma Container"}, {"id": 14, "nome": "Parque Ville - Loja 1", "cidade": "Piracicaba", "bairro": "Jardim Nova Suíça", "end": "RUA ZUMIRA FERREIRA DO VALE - Nº 1280 - BAIRRO - JARDIM NOVA SUIÇA", "rota": "R2 - Campestre / Nova Suíça", "parada": 6, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%20ZUMIRA%20FERREIRA%20DO%20VALE%2C%201280%2C%20JARDIM%20NOVA%20SUI%C3%87A%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 6,0 x 2,5", "dono": "Market in Home", "obs": "Assumido: Parque Ville I = Loja 1.", "donoEst": "MORE.CO", "situ": "Alugada", "quem": "More.co"}, {"id": 15, "nome": "Parque Ville - Loja 2", "cidade": "Piracicaba", "bairro": "Jardim Nova Suíça", "end": "RUA ZUMIRA FERREIRA DO VALE - Nº 1280 - BAIRRO - JARDIM NOVA SUIÇA", "rota": "R2 - Campestre / Nova Suíça", "parada": 7, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%20ZUMIRA%20FERREIRA%20DO%20VALE%2C%201280%2C%20JARDIM%20NOVA%20SUI%C3%87A%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 6,0 x 2,5", "dono": "Market in Home", "obs": "Assumido: Parque Ville II = Loja 2.", "donoEst": "MORE.CO", "situ": "Alugada", "quem": "More.co"}, {"id": 16, "nome": "Terras Altas", "cidade": "Piracicaba", "bairro": "Pompéia", "end": "AV. JOAQUIM PEROSI - Nº 190 - BAIRRO: POMPÉIA", "rota": "R3 - Pompéia / Paulista / Centro", "parada": 1, "mapa": "https://www.google.com/maps/search/?api=1&query=AV.%20JOAQUIM%20PEROSI%2C%20190%2C%20POMP%C3%89IA%2C%20Piracicaba%2C%20SP", "estrutura": "SALA", "dono": "Market in Home", "obs": "", "donoEst": "TERRAS ALTAS", "situ": "Do condomínio", "quem": ""}, {"id": 17, "nome": "San Pietro", "cidade": "Piracicaba", "bairro": "Nova Pompéia", "end": "AVENIDA POMPEIA - Nº 2940 - BAIRRO: NOVA POMPÉIA", "rota": "R3 - Pompéia / Paulista / Centro", "parada": 2, "mapa": "https://www.google.com/maps/search/?api=1&query=AVENIDA%20POMPEIA%2C%202940%2C%20NOVA%20POMP%C3%89IA%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 6,0 x 2,5", "dono": "Market in Home", "obs": "", "donoEst": "EDUARDO ADAME", "situ": "Garantia do investidor", "quem": "Eduardo Adame"}, {"id": 18, "nome": "Lazuli Club", "cidade": "Piracicaba", "bairro": "Nova Pompéia", "end": "AVENIDA POMPÉIA - N° 2485 - NOVA POMPÉIA", "rota": "R3 - Pompéia / Paulista / Centro", "parada": 3, "mapa": "https://www.google.com/maps/search/?api=1&query=AVENIDA%20POMP%C3%89IA%2C%202485%2C%20NOVA%20POMP%C3%89IA%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 6,0 x 2,5", "dono": "Market in Home", "obs": "", "donoEst": "MORE.CO", "situ": "Alugada", "quem": "More.co"}, {"id": 19, "nome": "Mirage Residence", "cidade": "Piracicaba", "bairro": "Paulista", "end": "AVENIDA DOUTOR JOÃO CONCEIÇÃO - Nº 1655 - BAIRRO - PAULISTA", "rota": "R3 - Pompéia / Paulista / Centro", "parada": 4, "mapa": "https://www.google.com/maps/search/?api=1&query=AVENIDA%20DOUTOR%20JO%C3%83O%20CONCEI%C3%87%C3%83O%2C%201655%2C%20PAULISTA%2C%20Piracicaba%2C%20SP", "estrutura": "SALA", "dono": "Market in Home", "obs": "", "donoEst": "MIRAGE RESIDENCE", "situ": "Do condomínio", "quem": ""}, {"id": 20, "nome": "Torres do Jardim I", "cidade": "Piracicaba", "bairro": "Nova América", "end": "AVENIDA PROFESSOR ALBERTO VOLLET SACHS - Nº 1109 - BAIRRO: NOVA AMÉRICA", "rota": "R3 - Pompéia / Paulista / Centro", "parada": 5, "mapa": "https://www.google.com/maps/search/?api=1&query=AVENIDA%20PROFESSOR%20ALBERTO%20VOLLET%20SACHS%2C%201109%2C%20NOVA%20AM%C3%89RICA%2C%20Piracicaba%2C%20SP", "estrutura": "SALA", "dono": "Market in Home", "obs": "", "donoEst": "TORRES DO JARDIM I", "situ": "Do condomínio", "quem": ""}, {"id": 21, "nome": "Torres do Jardim III", "cidade": "Piracicaba", "bairro": "Nova América", "end": "AVENIDA PROFESSOR ALBERTO VOLLET SACHS - Nº 947 - BAIRRO: NOVA AMÉRICA", "rota": "R3 - Pompéia / Paulista / Centro", "parada": 6, "mapa": "https://www.google.com/maps/search/?api=1&query=AVENIDA%20PROFESSOR%20ALBERTO%20VOLLET%20SACHS%2C%20947%2C%20NOVA%20AM%C3%89RICA%2C%20Piracicaba%2C%20SP", "estrutura": "SALA", "dono": "Market in Home", "obs": "", "donoEst": "TORRES DO JARDIM III", "situ": "Do condomínio", "quem": ""}, {"id": 22, "nome": "Cataguá Construtora", "cidade": "Piracicaba", "bairro": "São Dimas", "end": "AVENIDA CARLOS BOTELHO - Nº 275 - BAIRRO: SÃO DIMAS", "rota": "R3 - Pompéia / Paulista / Centro", "parada": 7, "mapa": "https://www.google.com/maps/search/?api=1&query=AVENIDA%20CARLOS%20BOTELHO%2C%20275%2C%20S%C3%83O%20DIMAS%2C%20Piracicaba%2C%20SP", "estrutura": "MINI MIH", "dono": "Market in Home", "obs": "", "donoEst": "MARKET IN HOME", "situ": "Própria (Market in Home)", "quem": ""}, {"id": 23, "nome": "Edifício Higienópolis", "cidade": "Piracicaba", "bairro": "Higienópolis", "end": "TRAVESSA PIAUI - N°60 - HIGIENOPOLIS", "rota": "R3 - Pompéia / Paulista / Centro", "parada": 8, "mapa": "https://www.google.com/maps/search/?api=1&query=TRAVESSA%20PIAUI%2C%2060%2C%20HIGIENOPOLIS%2C%20Piracicaba%2C%20SP", "estrutura": "", "dono": "", "obs": "", "donoEst": "", "situ": "", "quem": ""}, {"id": 24, "nome": "Reserva das Paineiras", "cidade": "Piracicaba", "bairro": "Vila Sônia", "end": "RUA LISBOA - Nº 400 - BAIRRO: VILA SONIA", "rota": "R4 - Zona Norte / Oeste", "parada": 1, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%20LISBOA%2C%20400%2C%20VILA%20SONIA%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 6,0 x 2,5", "dono": "Market in Home", "obs": "", "donoEst": "MORE.CO", "situ": "Alugada", "quem": "More.co"}, {"id": 25, "nome": "Paradiso", "cidade": "Piracicaba", "bairro": "Santa Teresinha", "end": "RUA NOSSA SENHORA DE FATIMA - Nº 505 - BAIRRO: SANTA TERESINHA", "rota": "R4 - Zona Norte / Oeste", "parada": 2, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%20NOSSA%20SENHORA%20DE%20FATIMA%2C%20505%2C%20SANTA%20TERESINHA%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 12,0 x 2,5", "dono": "Mônica Sandei", "obs": "", "donoEst": "MÔNICA SANDEI", "situ": "", "quem": ""}, {"id": 26, "nome": "Bosques Soleil", "cidade": "Piracicaba", "bairro": "Ondinhas", "end": "AVENIDA DAS ONDAS - Nº 5715 - BAIRRO: ONDINHAS", "rota": "R4 - Zona Norte / Oeste", "parada": 3, "mapa": "https://www.google.com/maps/search/?api=1&query=AVENIDA%20DAS%20ONDAS%2C%205715%2C%20ONDINHAS%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 12,0 x 2,5", "dono": "Market in Home", "obs": "", "donoEst": "EDUARDO ADAME", "situ": "Garantia do investidor", "quem": "Eduardo Adame"}, {"id": 27, "nome": "Residencial Canadá", "cidade": "Piracicaba", "bairro": "Jardim São Francisco", "end": "AVENIDA DAS ONDAS - N° 5375 - JARDIM SÃO FRANCISCO", "rota": "R4 - Zona Norte / Oeste", "parada": 4, "mapa": "https://www.google.com/maps/search/?api=1&query=AVENIDA%20DAS%20ONDAS%2C%205375%2C%20JARDIM%20S%C3%83O%20FRANCISCO%2C%20Piracicaba%2C%20SP", "estrutura": "", "dono": "", "obs": "", "donoEst": "", "situ": "", "quem": ""}, {"id": 28, "nome": "Terras de Ártemis", "cidade": "Piracicaba", "bairro": "Ártemis", "end": "RUA NEUSA ISABEL TEDESCO STERDE - Nº 15 - BAIRRO: ARTEMIS", "rota": "R4 - Zona Norte / Oeste", "parada": 5, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%20NEUSA%20ISABEL%20TEDESCO%20STERDE%2C%2015%2C%20ARTEMIS%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 12,0 x 2,5", "dono": "Tom", "obs": "", "donoEst": "TOM", "situ": "", "quem": ""}, {"id": 29, "nome": "Altos do Jupiá", "cidade": "Piracicaba", "bairro": "Jardim Parque Jupiá", "end": "RUA ADOLFO RODRIGUES - Nº 280 - BAIRRO: JARDIM PARQUE JUPIA", "rota": "R4 - Zona Norte / Oeste", "parada": 6, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%20ADOLFO%20RODRIGUES%2C%20280%2C%20JARDIM%20PARQUE%20JUPIA%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 6,0 x 2,5", "dono": "Market in Home", "obs": "Mesmo endereço do Porto Rico (R. Adolfo Rodrigues, 280). Confirmar.", "donoEst": "MARKET IN HOME", "situ": "Própria (Market in Home)", "quem": ""}, {"id": 30, "nome": "Porto Rico", "cidade": "Piracicaba", "bairro": "Jardim Parque Jupiá", "end": "RUA ADOLFO RODRIGUES - Nº 280 - BAIRRO: JARDIM PARQUE JUPIA", "rota": "R4 - Zona Norte / Oeste", "parada": 7, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%20ADOLFO%20RODRIGUES%2C%20280%2C%20JARDIM%20PARQUE%20JUPIA%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 6,0 x 2,5", "dono": "Market in Home", "obs": "Mesmo endereço do Altos do Jupiá (R. Adolfo Rodrigues, 280). Confirmar.", "donoEst": "MARKET IN HOME", "situ": "Própria (Market in Home)", "quem": ""}, {"id": 31, "nome": "Edifício Life", "cidade": "Piracicaba", "bairro": "Parque Santa Cecília", "end": "RUA CHIQUINHA GONZAGA - Nº 300 - BAIRRO: PARQUE SANTA CECILIA", "rota": "R4 - Zona Norte / Oeste", "parada": 8, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%20CHIQUINHA%20GONZAGA%2C%20300%2C%20PARQUE%20SANTA%20CECILIA%2C%20Piracicaba%2C%20SP", "estrutura": "SALA", "dono": "Vladimir e Sirlene", "obs": "", "donoEst": "EDIFICIO LIFE", "situ": "Do condomínio", "quem": ""}, {"id": 32, "nome": "CJ do Brasil - Loja 1", "cidade": "Piracicaba", "bairro": "Itaperu", "end": "ESTRADA PROFESSOR MESSIAS JOSÉ BAPTISTA - Nº 2651 - BAIRRO: ITAPERU", "rota": "R5 - Itaperu / demais bairros", "parada": 1, "mapa": "https://www.google.com/maps/search/?api=1&query=ESTRADA%20PROFESSOR%20MESSIAS%20JOS%C3%89%20BAPTISTA%2C%202651%2C%20ITAPERU%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 4,0 x 2,5", "dono": "Market in Home", "obs": "Assumido: Loja 1 = estrutura modular (e não a Mini MiH).", "donoEst": "MARKET IN HOME", "situ": "Própria (Market in Home)", "quem": ""}, {"id": 33, "nome": "CJ do Brasil - Loja 2", "cidade": "Piracicaba", "bairro": "Itaperu", "end": "ESTRADA PROFESSOR MESSIAS JOSÉ BAPTISTA - Nº 2651 - BAIRRO: ITAPERU", "rota": "R5 - Itaperu / demais bairros", "parada": 2, "mapa": "https://www.google.com/maps/search/?api=1&query=ESTRADA%20PROFESSOR%20MESSIAS%20JOS%C3%89%20BAPTISTA%2C%202651%2C%20ITAPERU%2C%20Piracicaba%2C%20SP", "estrutura": "MINI MIH", "dono": "Market in Home", "obs": "Assumido: Loja 2 = Mini MiH.", "donoEst": "MARKET IN HOME", "situ": "Própria (Market in Home)", "quem": ""}, {"id": 34, "nome": "Lallemand", "cidade": "Piracicaba", "bairro": "Itaperu", "end": "ESTRADA PROFESSOR MESSIAS JOSÉ BAPTISTA - Nº 2007 - ITAPERU", "rota": "R5 - Itaperu / demais bairros", "parada": 3, "mapa": "https://www.google.com/maps/search/?api=1&query=ESTRADA%20PROFESSOR%20MESSIAS%20JOS%C3%89%20BAPTISTA%2C%202007%2C%20ITAPERU%2C%20Piracicaba%2C%20SP", "estrutura": "", "dono": "", "obs": "", "donoEst": "", "situ": "", "quem": ""}, {"id": 35, "nome": "Quinta do Engenho", "cidade": "Piracicaba", "bairro": "Fazenda Pinheirinho", "end": "ROD.VEREADOR VALERIO P. SILVA MARTINS KM2,5 - Nº1118 - FAZENDA PINHEIRINHO", "rota": "R5 - Itaperu / demais bairros", "parada": 4, "mapa": "https://www.google.com/maps/search/?api=1&query=ROD.VEREADOR%20VALERIO%20P.%20SILVA%20MARTINS%20KM2%2C5%2C%201118%2C%20FAZENDA%20PINHEIRINHO%2C%20Piracicaba%2C%20SP", "estrutura": "CONTAINER - 6,0 x 5,0", "dono": "Rafael Moraes", "obs": "Cidade diverge: levantamento = Rio das Pedras; endereços = Piracicaba.", "donoEst": "RAFAEL MORAES", "situ": "Garantia do investidor", "quem": "Rafael Moraes"}, {"id": 36, "nome": "Morada do Engenho", "cidade": "Piracicaba", "bairro": "Morato", "end": "AV ENGENHEIRO ALBERTO MORATO KRAHEMBUHL - Nº 1100 - BAIRRO: MORATP", "rota": "R5 - Itaperu / demais bairros", "parada": 5, "mapa": "https://www.google.com/maps/search/?api=1&query=AV%20ENGENHEIRO%20ALBERTO%20MORATO%20KRAHEMBUHL%2C%201100%2C%20MORATP%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 6,0 x 2,5", "dono": "Market in Home", "obs": "", "donoEst": "MORE.CO", "situ": "Alugada", "quem": "More.co"}, {"id": 37, "nome": "Jardim Primavera", "cidade": "Piracicaba", "bairro": "Parque Conceição II", "end": "RUA LUIZ ANTONIO BERNO - Nº 71 - BAIRRO: PARQUE CONCEIÇÃO II", "rota": "R5 - Itaperu / demais bairros", "parada": 6, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%20LUIZ%20ANTONIO%20BERNO%2C%2071%2C%20PARQUE%20CONCEI%C3%87%C3%83O%20II%2C%20Piracicaba%2C%20SP", "estrutura": "SALA", "dono": "Claudia Piasentini", "obs": "", "donoEst": "JARDIM PRIMAVERA", "situ": "Do condomínio", "quem": ""}, {"id": 38, "nome": "Piazza Turim", "cidade": "Piracicaba", "bairro": "Glebas Califórnia", "end": "RUA CUIABÁ - Nº 130 - BAIRRO: GLEBAS CALIFÓRNIA", "rota": "R5 - Itaperu / demais bairros", "parada": 7, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%20CUIAB%C3%81%2C%20130%2C%20GLEBAS%20CALIF%C3%93RNIA%2C%20Piracicaba%2C%20SP", "estrutura": "SALA", "dono": "Market in Home", "obs": "", "donoEst": "PIAZZA TURIM", "situ": "Do condomínio", "quem": ""}, {"id": 39, "nome": "Jardim di Forli", "cidade": "Piracicaba", "bairro": "Parque São Matheus", "end": "RUA ROMEU FALCI - Nº 211 - BAIRRO: PARQUE SÃO MATHEUS", "rota": "R5 - Itaperu / demais bairros", "parada": 8, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%20ROMEU%20FALCI%2C%20211%2C%20PARQUE%20S%C3%83O%20MATHEUS%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 6,0 x 2,5", "dono": "Market in Home", "obs": "", "donoEst": "MORE.CO", "situ": "Alugada", "quem": "More.co"}, {"id": 40, "nome": "Damha II", "cidade": "Piracicaba", "bairro": "Bongue", "end": "AV JAIME PEREIRA - Nº 3245 - BAIRRO: BONGUE", "rota": "R5 - Itaperu / demais bairros", "parada": 9, "mapa": "https://www.google.com/maps/search/?api=1&query=AV%20JAIME%20PEREIRA%2C%203245%2C%20BONGUE%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 4,0 x 2,5", "dono": "Market in Home", "obs": "", "donoEst": "MARKET IN HOME", "situ": "Própria (Market in Home)", "quem": ""}, {"id": 41, "nome": "Alphaville Piracicaba", "cidade": "Piracicaba", "bairro": "", "end": "AVENIDA MANOEL LOPES ALARCON - Nº S/N LOTE 1 QUADRA X", "rota": "R5 - Itaperu / demais bairros", "parada": 10, "mapa": "https://www.google.com/maps/search/?api=1&query=AVENIDA%20MANOEL%20LOPES%20ALARCON%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 6,0 x 2,5", "dono": "Tom", "obs": "", "donoEst": "TOM", "situ": "", "quem": ""}, {"id": 42, "nome": "Top Life", "cidade": "Piracicaba", "bairro": "Abaeté", "end": "RUA JOÃO BATISTA CAMPOS PINTO - Nº 216 - BAIRRO: ABAETÉ", "rota": "R5 - Itaperu / demais bairros", "parada": 11, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%20JO%C3%83O%20BATISTA%20CAMPOS%20PINTO%2C%20216%2C%20ABAET%C3%89%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 2,5 x 2,5", "dono": "Market in Home", "obs": "Levantamento diz 'Top Life I'; endereços diz só 'Top Life'. Confirmar.", "donoEst": "EDUARDO ADAME", "situ": "Garantia do investidor", "quem": "Eduardo Adame"}, {"id": 43, "nome": "Jardim di Napoli", "cidade": "Piracicaba", "bairro": "", "end": "RUA BENEDICTO DE ALMEIDA SOUZA - Nº 181", "rota": "R5 - Itaperu / demais bairros", "parada": 12, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%20BENEDICTO%20DE%20ALMEIDA%20SOUZA%2C%20181%2C%20Piracicaba%2C%20SP", "estrutura": "MODULAR - 4,0 x 2,5", "dono": "Market in Home", "obs": "", "donoEst": "MARKET IN HOME", "situ": "Própria (Market in Home)", "quem": ""}, {"id": 44, "nome": "Colina Verde", "cidade": "Piracicaba", "bairro": "", "end": "RUA JOSÉ PENATTI - N° 191", "rota": "R5 - Itaperu / demais bairros", "parada": 13, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%20JOS%C3%89%20PENATTI%2C%20191%2C%20Piracicaba%2C%20SP", "estrutura": "", "dono": "", "obs": "", "donoEst": "", "situ": "", "quem": ""}, {"id": 45, "nome": "Projesan", "cidade": "Piracicaba", "bairro": "Vila Residencial Caraça", "end": "AVENIDA JOSEFINA GIOVANA ROSSI - Nº 4195 - BAIRRO: VILA RESIDÊNCIAL CARAÇA", "rota": "R5 - Itaperu / demais bairros", "parada": 14, "mapa": "https://www.google.com/maps/search/?api=1&query=AVENIDA%20JOSEFINA%20GIOVANA%20ROSSI%2C%204195%2C%20VILA%20RESID%C3%8ANCIAL%20CARA%C3%87A%2C%20Piracicaba%2C%20SP", "estrutura": "MINI MIH", "dono": "Market in Home", "obs": "Cidade diverge: levantamento = Capivari; endereços = Piracicaba. Confirmar antes de ir.", "donoEst": "MARKET IN HOME", "situ": "Própria (Market in Home)", "quem": ""}, {"id": 46, "nome": "Campo das Rosas", "cidade": "Campinas", "bairro": "Cidade Satélite Íris I", "end": "AVENIDA JOSÉ PACHECO, Nº 418 - BAIRRO - CIDADE SATÉLITE IRIS I", "rota": "R6 - Outras cidades", "parada": 1, "mapa": "https://www.google.com/maps/search/?api=1&query=AVENIDA%20JOS%C3%89%20PACHECO%2C%20418%2C%20CIDADE%20SAT%C3%89LITE%20IRIS%20I%2C%20Campinas%2C%20SP", "estrutura": "MODULAR - 6,0 x 2,5", "dono": "Market in Home", "obs": "", "donoEst": "MARKET IN HOME", "situ": "Própria (Market in Home)", "quem": ""}, {"id": 47, "nome": "Recanto Paraíso II", "cidade": "Rio Claro", "bairro": "Parque Universitário", "end": "RUA 19 - Nº 4453 - BAIRRO - PARQUE UNIVERSITÁRIO", "rota": "R6 - Outras cidades", "parada": 2, "mapa": "https://www.google.com/maps/search/?api=1&query=RUA%2019%2C%204453%2C%20PARQUE%20UNIVERSIT%C3%81RIO%2C%20Rio%20Claro%2C%20SP", "estrutura": "MODULAR - 6,0 x 2,5", "dono": "Market in Home", "obs": "", "donoEst": "MARKET IN HOME", "situ": "Própria (Market in Home)", "quem": ""}, {"id": 48, "nome": "Vision", "cidade": "Barueri", "bairro": "Bethaville", "end": "AVENIDA TRINDADE BETHA VILLE - BAIRRO: BARUERI", "rota": "R6 - Outras cidades", "parada": 3, "mapa": "https://www.google.com/maps/search/?api=1&query=Residencial%20Vision%2C%20Avenida%20Trindade%2C%20Bethaville%2C%20Barueri%2C%20SP", "estrutura": "MODULAR (SALA)", "dono": "Market in Home", "obs": "Endereço sem número; planilha informa cidade 'São Paulo', mas é Barueri.", "donoEst": "MARKET IN HOME", "situ": "Própria (Market in Home)", "quem": ""}, {"id": 49, "nome": "Boulevard", "cidade": "Vitória da Conquista", "bairro": "Candeias", "end": "AVENIDA DARIO CIACCI - Nº 1170 - BAIRRO - CANDEIAS", "rota": "R7 - Bahia (Vitória da Conquista)", "parada": 1, "mapa": "https://www.google.com/maps/search/?api=1&query=Avenida%20Dario%20Ciacci%2C%201170%2C%20Candeias%2C%20Vit%C3%B3ria%20da%20Conquista%2C%20BA", "estrutura": "CONTAINER - 6,0 x 2,5", "dono": "Carol e Vitor Amorim", "obs": "", "donoEst": "MARKET IN HOME", "situ": "Própria (Market in Home)", "quem": ""}];
+const TYPES = [["geladeiras","Geladeiras"],["freezers","Freezers"],["cervejeiras","Cervejeiras"],["totem","Totem / PDV"],["cameras","Câmeras"],["microondas","Micro-ondas"],["gondolas","Gôndolas"],["arcondicionado","Ar-condicionado"],["outros","Outros"]];
+// tipo e medidas que já vieram da planilha
+function fromSheet(l) {
+  const e = (l.estrutura || "").toUpperCase(), m = e.match(/(\d+,\d+)\s*X\s*(\d+,\d+)/);
+  const tipo = [["CONTAINER","Container"],["MODULAR","Modular"],["SALA","Sala"],["MINI MIH","Mini MiH"],["ESTRUTURA DE VIDRO","Estrutura de vidro"]].find(([p]) => e.startsWith(p));
+  return {tipo:tipo ? tipo[1] : "", comp:m ? m[1] : "", larg:m ? m[2] : ""};
+}
+const SITUS = ["Própria (Market in Home)","Alugada","Garantia do investidor","Do condomínio"];
+const NAMES = {"Alugada":["More.co","Bauma Container","Delta Container"], "Garantia do investidor":["Rafael Moraes","Erika Tuono","Eduardo Adame"]};
+const MIH = "Market in Home", GAR = "Garantia do investidor";
+const eqSheet = l => l.dono === MIH ? {sit:MIH, inv:""} : NAMES[GAR].includes(l.dono) ? {sit:GAR, inv:l.dono} : {sit:"", inv:""};
+const NONE = "-";
+const val = (stored, sheet) => stored === NONE ? "" : stored || sheet || "";
+const situOf = (l, r) => val(r.situ, l.situ);
+const quemOf = (l, r) => NAMES[situOf(l, r)] ? val(r.quem, situOf(l, r) === l.situ ? l.quem : "") : "";
+const eqSitOf = (l, r) => val(r.eqsit, eqSheet(l).sit);
+const invOf = (l, r) => eqSitOf(l, r) === GAR ? val(r.dono, eqSheet(l).inv) : "";
+const donoOf = (l, r) => eqSitOf(l, r) === GAR ? "Garantia" + (invOf(l, r) ? " - " + invOf(l, r) : " - investidor não informado") : eqSitOf(l, r);
+const sizeOf = (l, r, key) => val(r[key], fromSheet(l)[key]);
+const noName = v => !v || v === "Outro";
+function missing(l, r) {
+  const m = [], tipo = sizeOf(l, r, "tipo"), situ = situOf(l, r);
+  if (!tipo) m.push("tipo");
+  if (["Container","Modular"].includes(tipo)) ["comp","larg"].forEach(k => { if (!sizeOf(l, r, k)) m.push(k); });
+  if (!situ) m.push("situ");
+  else if (NAMES[situ] && noName(quemOf(l, r))) m.push("quem");
+  if (!eqSitOf(l, r)) m.push("eqsit");
+  else if (eqSitOf(l, r) === GAR && noName(invOf(l, r))) m.push("dono");
+  return m;
+}
+const OLD = ["geladeiras","freezers","totem","cameras","microondas",null,"gondolas","outros"];
+const STATES = ["Pendente","Visitada","Reagendar","Desativada"];
+const KEY = "visitas-mih";
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+
+let data = {}, dirty = {}, db = null, user = null, me = null, names = {}, canWrite = true, openId = null, localOk = true, cloudError = false;
+const blank = () => ({status:"Pendente", conf:"", confBy:"", eqsit:"", dono:"", situ:"", quem:"", tipo:"", comp:"", larg:"", date:"", obs:"", items:{}, by:"", at:""});
+function normalize(v) {
+  const r = Object.assign(blank(), v);
+  r.items = Object.assign({}, r.items);
+  return r;
+}
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || "{}");
+  Object.entries(s.data || {}).forEach(([k, v]) => data[k] = normalize(v));
+  Object.entries(s.dirty || {}).forEach(([k, v]) => dirty[k] = typeof v === "object" ? v : {status:1, date:1, obs:1});
+} catch (e) { localOk = false; }
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({data, dirty})); localOk = true; } catch (e) { localOk = false; } };
+const rec = id => data[id] || blank();
+const itemsOf = (r, type) => Object.keys(r.items).sort().map(id => [id, r.items[id]]).filter(([, it]) => it && (!type || it.t === type));
+const qty = (r, type) => itemsOf(r, type).reduce((a, [, it]) => a + (it.q || 0), 0);
+const counted = r => itemsOf(r).some(([, it]) => it.q != null);
+const shown = v => v === "Outro" ? "" : v || "";
+const isBlank = it => it.q == null && !shown(it.m) && !shown(it.b);
+const openKinds = new Set();
+// modelos e marcas já digitados viram opções para as próximas lojas
+const used = (type, key) => [...new Set(Object.values(data).flatMap(r => itemsOf(r, type).map(([, it]) => shown(it[key]))).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+const when = iso => iso ? new Date(iso).toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"}) : "";
+
+function syncText() {
+  const n = new Set([...Object.keys(dirty), ...Object.keys(pendingStores)]).size, s = $("sync");
+  s.className = "";
+  if (db && canWrite && !cloudError) { s.textContent = n ? "Salvando na nuvem…" : "Tudo salvo na nuvem."; return; }
+  s.className = "bad";
+  if (!localOk) s.textContent = "Atenção: não foi possível salvar. Anote em outro lugar.";
+  else if (!canWrite) s.textContent = "Você não tem permissão para salvar na nuvem. As anotações ficam só neste aparelho: baixe a planilha Excel no fim da página e envie ao responsável.";
+  else s.textContent = "Sem conexão com a nuvem. As anotações ficam só neste aparelho" + (n ? " (" + n + " loja(s) para enviar)." : ".");
+}
+
+// cada campo alterado é enviado sozinho, para duas pessoas não apagarem o trabalho uma da outra
+const busy = {}, timers = {};
+let seq = 0;
+const CHECKED = ["tipo","comp","larg","situ","quem","eqsit","dono"];
+const isConfirmed = l => { const r = rec(l.id); return !!r.conf && !missing(l, r).length; };
+const FIELD = {tipo:"tipo",comp:"comprimento",larg:"largura",situ:"situação da estrutura",quem:"nome de quem aluga ou investidor",eqsit:"situação dos equipamentos",dono:"investidor dos equipamentos"};
+function change(id, path, value) {
+  // mudou um dado conferido: a loja volta para "A confirmar"
+  if (CHECKED.includes(path) && rec(id).conf) { change(id, "conf", ""); change(id, "confBy", ""); }
+  const r = data[id] = rec(id), [a, b] = path.split(".");
+  if (b) r[a][b] = value; else r[a] = value;
+  r.at = new Date().toISOString(); r.by = me || "";
+  const d = dirty[id] = dirty[id] || {};
+  d[path] = d.at = d.by = ++seq;
+  persist(); summary(); syncText(); flag(LOJAS.find(l => String(l.id) === String(id)));
+  clearTimeout(timers[id]); timers[id] = setTimeout(() => push(id), 700);
+}
+async function push(id) {
+  if (!db || !canWrite || busy[id] || !dirty[id]) return;
+  busy[id] = true;
+  const sent = Object.assign({}, dirty[id]), patch = {};
+  Object.keys(sent).forEach(path => {
+    const [a, b] = path.split(".");
+    if (b) (patch[a] = patch[a] || {})[b] = data[id][a][b] ?? null; else patch[a] = data[id][a];
+  });
+  try {
+    const ref = db.doc("visitas/" + id);
+    if ((await ref.get()).exists) await ref.update(patch); else await ref.set(data[id]);
+    Object.keys(sent).forEach(path => { if (dirty[id][path] === sent[path]) delete dirty[id][path]; });
+    if (!Object.keys(dirty[id]).length) delete dirty[id];
+    cloudError = false;
+  } catch (e) { cloudError = true; }
+  busy[id] = false; persist(); syncText();
+  if (!cloudError && dirty[id]) push(id);
+}
+function merge(id, remote) {
+  const next = normalize(remote), local = data[id];
+  Object.keys(dirty[id] || {}).forEach(path => {
+    const [a, b] = path.split(".");
+    if (b) next[a][b] = local[a][b]; else next[a] = local[a];
+  });
+  data[id] = next;
+}
+const pushAll = () => { Object.keys(pendingStores).forEach(pushStore); Object.keys(dirty).forEach(push); };
+addEventListener("online", () => { cloudError = false; pushAll(); syncText(); });
+async function loadNames() {
+  const ids = [...new Set(Object.values(data).flatMap(r => [r.by, r.confBy]).filter(i => i && !(i in names)))];
+  if (!user || !ids.length) return;
+  try { const ps = await user.profiles(ids.slice(0, 64)); ids.forEach(i => names[i] = ps[i]?.name || ""); render(); } catch (e) {}
+}
+const who = r => r.by ? names[r.by] || (r.by === me ? "você" : "outra pessoa") : "";
+
+function summary() {
+  const all = LOJAS.map(l => rec(l.id));
+  const done = all.filter(r => r.status === "Visitada" || r.status === "Desativada").length;
+  const pend = LOJAS.filter(l => !isConfirmed(l)).length;
+  $("progress").textContent = done + " de " + LOJAS.length + " lojas concluídas" + (pend ? " · " + pend + " a confirmar" : "");
+  $("fill").style.width = (100 * done / LOJAS.length) + "%";
+  const line = (name, n) => el("div", {}, el("span", {textContent:name}), el("span", {textContent:n}));
+  const rows = TYPES.map(([k, name]) => line(name, all.reduce((a, r) => a + qty(r, k), 0)));
+  rows.push(line("Total", all.reduce((a, r) => a + qty(r), 0)));
+  $("totals").replaceChildren(...rows);
+  const by = {};
+  LOJAS.forEach(l => { const r = rec(l.id), k = donoOf(l, r) || "Não informado"; by[k] = by[k] || [0, 0]; by[k][0]++; by[k][1] += qty(r); });
+  $("eqowners").replaceChildren(...Object.keys(by).sort().map(k => el("div", {}, el("span", {textContent:k + " (" + by[k][0] + (by[k][0] > 1 ? " lojas)" : " loja)")}), el("span", {textContent:by[k][1]}))));
+  const groups = {};
+  LOJAS.forEach(l => { const r = rec(l.id), k = [situOf(l, r) || "Não informado", quemOf(l, r)].filter(Boolean).join(" - "); groups[k] = (groups[k] || 0) + 1; });
+  $("owners").replaceChildren(...Object.keys(groups).sort().map(k => el("div", {}, el("span", {textContent:k}), el("span", {textContent:groups[k]}))));
+}
+
+function paint(l, box) {
+  const m = missing(l, rec(l.id)), ok = isConfirmed(l), tag = box.querySelector(".review");
+  tag.textContent = ok ? "✓ Confirmado" : m.length ? (m.length > 1 ? "Faltam " + m.length + " campos" : "Falta 1 campo") : "A confirmar";
+  tag.className = "tag review " + (ok ? "green" : m.length ? "red" : "blue");
+  box.querySelectorAll("[data-need]").forEach(n => n.classList.toggle("missing", m.includes(n.dataset.need)));
+  const area = box.querySelector(".confirm");
+  if (!area) return;
+  const r = rec(l.id), button = area.querySelector("button"), info = area.querySelector("p");
+  button.textContent = ok ? "Desfazer confirmação" : r.status === "Desativada" ? "Confirmar dados" : "Confirmar e marcar como visitada";
+  button.className = ok ? "" : "primary";
+  const by = r.confBy ? names[r.confBy] || (r.confBy === me ? "você" : "outra pessoa") : "";
+  info.textContent = ok ? "Confirmado" + (by ? " por " + by : "") + " em " + when(r.conf) : "Está diferente? Corrija os campos antes.";
+}
+function flag(l) { const box = $("c" + l.id); if (box) paint(l, box); }
+
+function card(l) {
+  const r = rec(l.id), open = openId === l.id;
+  const badge = el("span", {className:"tag st", textContent:r.status});
+  badge.dataset.s = r.status;
+  const top = el("button", {className:"top", type:"button"},
+    el("span", {className:"num", textContent:l.parada}),
+    el("span", {className:"info"}, el("span", {className:"labels"}, el("span", {className:"tag review"}), badge),
+      el("span", {className:"name", textContent:l.nome}),
+      el("span", {className:"where", textContent:[l.bairro, l.cidade].filter(Boolean).join(" · ")})));
+  top.setAttribute("aria-expanded", open);
+  top.onclick = () => { openId = open ? null : l.id; render(); const n = $("c" + l.id); if (n) n.scrollIntoView({block:"nearest"}); };
+  const box = el("div", {className:"card", id:"c" + l.id}, top);
+  const m = missing(l, r);
+  if (!open) { paint(l, box); return box; }
+
+  const body = el("div", {className:"body"});
+  body.append(el("p", {textContent:l.end}));
+  if (l.obs) body.append(el("p", {className:"note", textContent:l.obs}));
+  const copy = el("button", {type:"button", textContent:"Copiar endereço"});
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(l.end + ", " + l.cidade); copy.textContent = "Copiado"; }
+    catch (e) { copy.textContent = "Segure no endereço para copiar"; }
+  };
+  const actions = el("div", {className:"row"});
+  if (l.mapa) actions.append(el("a", {className:"btn primary", href:l.mapa, target:"_blank", rel:"noopener", textContent:"Abrir no mapa"}));
+  actions.append(copy);
+  body.append(actions);
+
+  const labeled = (need, label, control) => {
+    control.id = need + l.id; control.dataset.need = need;
+    control.classList.toggle("missing", m.includes(need));
+    return el("div", {}, el("label", {htmlFor:control.id, className:"small", textContent:label}), control);
+  };
+  // lista suspensa: "Selecione" sempre disponível para zerar e marcar para revisão
+  const select = (need, label, value, options, onPick) => {
+    const c = el("select", {}, el("option", {value:"", textContent:"Selecione"}),
+      ...options.map(o => Array.isArray(o) ? el("option", {value:o[0], textContent:o[1]}) : el("option", {value:o, textContent:o})));
+    c.value = value;
+    c.onchange = () => { onPick(c.value || NONE); render(); };
+    return labeled(need, label, c);
+  };
+  const text = (need, label, value, props, onType) => {
+    const c = el("input", Object.assign({type:"text", value}, props));
+    c.oninput = () => onType(c.value);
+    return labeled(need, label, c);
+  };
+  // nome de locadora ou investidor, com opção de digitar
+  const who3 = (need, key, label, current, list) => {
+    const typed = current !== "" && !list.includes(current);
+    body.append(select(need, label, typed ? "Outro" : current, [...list, ["Outro","Outro (digitar)"]], v => change(l.id, key, v)));
+    if (typed) {
+      const field = text(need, "Nome", current === "Outro" ? "" : current, {maxLength:60, placeholder:"digite o nome"}, v => change(l.id, key, v || "Outro"));
+      field.querySelector("input").id = key + "Nome" + l.id;
+      field.querySelector("label").htmlFor = key + "Nome" + l.id;
+      body.append(field);
+    }
+  };
+  const title = t => el("h3", {textContent:t});
+  const place = body.append.bind(body);
+  let section = null;
+  body.append = (...nodes) => nodes.forEach(n => {
+    if (n.tagName === "H3") { section = el("div", {className:"section"}, n); place(section); }
+    else if (section) section.append(n);
+    else place(n);
+  });
+
+  body.append(title("Estrutura"));
+  body.append(select("tipo", "Tipo", sizeOf(l, r, "tipo"), ["Container","Modular","Sala","Mini MiH","Estrutura de vidro","Outro"], v => change(l.id, "tipo", v)));
+  const meters = (key, label) => text(key, label, sizeOf(l, r, key), {inputMode:"decimal", placeholder:"ex.: 6,0", maxLength:8}, v => change(l.id, key, v || NONE));
+  if (sizeOf(l, r, "tipo") !== "Sala") body.append(el("div", {className:"row"}, meters("comp", "Comprimento (m)"), meters("larg", "Largura (m)")));
+  body.append(select("situ", "A estrutura é", situOf(l, r), SITUS, v => { change(l.id, "situ", v); change(l.id, "quem", ""); }));
+  const list = NAMES[situOf(l, r)];
+  if (list) who3("quem", "quem", situOf(l, r) === "Alugada" ? "Alugada de quem" : "Qual investidor", quemOf(l, r), list);
+  if (!situOf(l, r) && l.donoEst) body.append(el("p", {className:"small", textContent:"Na planilha: " + l.donoEst}));
+
+  body.append(title("Equipamentos"));
+  body.append(select("eqsit", "Os equipamentos são", eqSitOf(l, r), [[MIH,"Próprios (Market in Home)"], GAR], v => { change(l.id, "eqsit", v); change(l.id, "dono", ""); }));
+  if (eqSitOf(l, r) === GAR) who3("dono", "dono", "Qual investidor", invOf(l, r), NAMES[GAR]);
+  if (!eqSitOf(l, r) && l.dono) body.append(el("p", {className:"small", textContent:"Na planilha: " + l.dono}));
+
+  const choose = (id, it, key, label) => {
+    const value = it[key] || "", options = used(it.t, key), typed = value !== "" && !options.includes(value);
+    const cid = key + l.id + id;
+    const pick = el("select", {id:cid}, el("option", {value:"", textContent:"Selecione"}), ...options.map(o => el("option", {value:o, textContent:o})), el("option", {value:"Outro", textContent:"Outro (digitar)"}));
+    pick.value = typed ? "Outro" : value;
+    pick.onchange = () => { change(l.id, "items." + id, Object.assign({}, rec(l.id).items[id], {[key]:pick.value})); render(); };
+    const wrap = el("div", {}, el("label", {htmlFor:cid, className:"small", textContent:label}), pick);
+    if (typed) {
+      const name = el("input", {id:cid + "n", type:"text", maxLength:80, value:shown(value), placeholder:"digite " + (key === "m" ? "o modelo" : "a marca")});
+      name.setAttribute("aria-label", "Digitar " + label.toLowerCase());
+      name.style.marginTop = "8px";
+      name.oninput = () => change(l.id, "items." + id, Object.assign({}, rec(l.id).items[id], {[key]:name.value || "Outro"}));
+      wrap.append(name);
+    }
+    return wrap;
+  };
+  TYPES.forEach(([k, name]) => {
+    const key = l.id + k, isOpen = openKinds.has(key);
+    const total = el("span", {className:"count", textContent:qty(r, k) || ""});
+    const detail = itemsOf(r, k).filter(([, it]) => !isBlank(it)).map(([, it]) => (it.q ?? 0) + " × " + ([shown(it.m), shown(it.b)].filter(Boolean).join(", ") || "modelo não informado"));
+    const what = el("span", {className:"what", textContent:name});
+    if (!isOpen && detail.length) what.append(el("small", {textContent:detail.join(" · ")}));
+    const head = el("button", {type:"button", className:"kind", id:"kind" + key}, what, total, el("span", {className:"sign", textContent:isOpen ? "−" : "+"}));
+    head.setAttribute("aria-expanded", isOpen);
+    head.setAttribute("aria-label", (isOpen ? "Recolher " : "Abrir ") + name);
+    const newModel = () => change(l.id, "items." + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), {t:k, m:"", b:"", q:null});
+    head.onclick = () => {
+      if (isOpen) {
+        // linhas sem nada preenchido são descartadas ao recolher
+        openKinds.delete(key);
+        itemsOf(rec(l.id), k).forEach(([id, it]) => { if (isBlank(it)) change(l.id, "items." + id, null); });
+      } else {
+        openKinds.add(key);
+        if (!itemsOf(rec(l.id), k).length) newModel();
+      }
+      render();
+      const again = $("kind" + key); if (again) again.focus({preventScroll:true});
+    };
+    const group = el("div", {className:"item" + (isOpen ? " open" : "")}, head);
+    const panel = el("div", {className:"panel"});
+    if (isOpen) group.append(panel);
+    if (isOpen) itemsOf(r, k).forEach(([id, it]) => {
+      const input = el("input", {id:"q" + l.id + id, type:"number", inputMode:"numeric", min:0, placeholder:"–", value:it.q ?? ""});
+      const set = v => { change(l.id, "items." + id, Object.assign({}, rec(l.id).items[id], {q:v})); total.textContent = qty(rec(l.id), k) || ""; };
+      input.oninput = () => { const v = parseInt(input.value, 10); set(v >= 0 ? v : null); };
+      const step = d => { const v = Math.max(0, (rec(l.id).items[id].q || 0) + d); input.value = v; set(v); };
+      const minus = el("button", {type:"button", textContent:"−"}), plus = el("button", {type:"button", textContent:"+"});
+      minus.setAttribute("aria-label", "Menos " + name); plus.setAttribute("aria-label", "Mais " + name);
+      minus.onclick = () => step(-1); plus.onclick = () => step(1);
+      const remove = el("button", {type:"button", className:"remove", textContent:"Remover este modelo"});
+      remove.onclick = () => {
+        if (!remove.dataset.sure) { remove.dataset.sure = "1"; remove.textContent = "Toque de novo para remover"; return; }
+        change(l.id, "items." + id, null); render();
+      };
+      panel.append(el("div", {className:"model"}, choose(id, it, "m", "Modelo"), choose(id, it, "b", "Marca"),
+        el("div", {}, el("label", {htmlFor:input.id, className:"small", textContent:"Quantidade"}), el("div", {className:"eq"}, minus, input, plus)), remove));
+    });
+    const add = el("button", {type:"button", textContent:"Adicionar outro modelo"});
+    add.onclick = () => { newModel(); render(); };
+    const done = el("button", {type:"button", className:"done", textContent:"Pronto, fechar " + name});
+    done.onclick = () => { head.onclick(); const h = $("kind" + key); if (h) h.scrollIntoView({block:"start"}); };
+    panel.append(add, done);
+    body.append(group);
+  });
+
+  const todayIso = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  const confirmButton = el("button", {type:"button"});
+  confirmButton.onclick = () => {
+    if (isConfirmed(l)) {
+      change(l.id, "conf", ""); change(l.id, "confBy", "");
+      if (rec(l.id).status === "Visitada") change(l.id, "status", "Pendente");
+      render(); return;
+    }
+    const empty = missing(l, rec(l.id));
+    if (empty.length) { confirmArea.querySelector("p").textContent = "Preencha antes de confirmar: " + empty.map(k => FIELD[k]).join(", ") + "."; return; }
+    change(l.id, "conf", new Date().toISOString()); change(l.id, "confBy", me || "");
+    // loja desativada continua desativada; as demais passam a visitadas
+    if (rec(l.id).status !== "Desativada") {
+      change(l.id, "status", "Visitada");
+      if (!rec(l.id).date) change(l.id, "date", todayIso());
+    }
+    // loja confirmada fecha, para abrir a próxima
+    openId = null; render();
+    const closed = $("c" + l.id); if (closed) closed.scrollIntoView({block:"start"});
+  };
+  const confirmArea = el("div", {className:"confirm"}, el("p", {className:"small"}), confirmButton);
+  confirmArea.querySelector("p").setAttribute("role", "status");
+
+  body.append(title("Visita"));
+  const note = el("textarea", {id:"o" + l.id, rows:3, value:r.obs, placeholder:"Observações"});
+  note.setAttribute("aria-label", "Observações");
+  note.oninput = () => change(l.id, "obs", note.value);
+  const date = el("input", {id:"d" + l.id, type:"date", value:r.date});
+  date.onchange = () => change(l.id, "date", date.value);
+  const states = el("div", {className:"states"});
+  states.setAttribute("role", "group"); states.setAttribute("aria-label", "Situação da visita");
+  ["Reagendar","Desativada"].forEach(s => {
+    const b = el("button", {type:"button", textContent:s});
+    b.setAttribute("aria-pressed", r.status === s);
+    b.onclick = () => { change(l.id, "status", rec(l.id).status === s ? "Pendente" : s); render(); };
+    states.append(b);
+  });
+  body.append(note, el("div", {}, el("label", {htmlFor:date.id, className:"small", textContent:"Data da visita"}), date),
+    el("div", {}, el("span", {className:"small", textContent:"Não visitou a loja? Marque aqui:"}), states), confirmArea);
+  if (r.at) body.append(el("p", {className:"small", textContent:"Última alteração: " + when(r.at) + (who(r) ? " por " + who(r) : "")}));
+  if (l.nova) {
+    const drop = el("button", {type:"button", className:"dropStore", textContent:"Excluir esta loja cadastrada"});
+    drop.onclick = () => {
+      if (!drop.dataset.sure) { drop.dataset.sure = "1"; drop.textContent = "Toque de novo para excluir"; return; }
+      openId = null; saveStore(l.id, Object.assign({}, added[l.id], {removed:true}));
+    };
+    body.append(drop);
+  }
+  box.append(body);
+  paint(l, box);
+  return box;
+}
+
+// lojas cadastradas pelo app (coleção "lojas"); excluir apenas marca como removida
+const NEW_ROUTE = "R8 - Lojas novas";
+const BASE = LOJAS.slice();
+const STORES_KEY = KEY + "-lojas";
+let added = {}, pendingStores = {};
+try { const x = JSON.parse(localStorage.getItem(STORES_KEY) || "{}"); added = x.added || {}; pendingStores = x.pending || {}; } catch (e) {}
+const persistStores = () => { try { localStorage.setItem(STORES_KEY, JSON.stringify({added, pending:pendingStores})); localOk = true; } catch (e) { localOk = false; } };
+
+function rebuildStores() {
+  LOJAS.length = 0; LOJAS.push(...BASE);
+  Object.keys(added).sort().forEach(id => {
+    const x = added[id];
+    if (x.removed) return;
+    const parada = Math.max(0, ...LOJAS.filter(l => l.rota === x.rota).map(l => l.parada)) + 1;
+    LOJAS.push({id, nome:x.nome, end:x.end, bairro:x.bairro || "", cidade:x.cidade, rota:x.rota, parada, nova:true,
+      mapa:"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([x.end, x.bairro, x.cidade].filter(Boolean).join(", ")),
+      estrutura:"", obs:"", dono:"", donoEst:"", situ:"", quem:""});
+  });
+  LOJAS.sort((a, b) => a.rota.localeCompare(b.rota) || a.parada - b.parada);
+  const current = $("route").value, routes = [...new Set(LOJAS.map(l => l.rota))];
+  $("route").replaceChildren(el("option", {value:"", textContent:"Todas as rotas"}), ...routes.map(r => el("option", {value:r, textContent:r})));
+  $("route").value = routes.includes(current) ? current : "";
+  const chosen = $("nRota").value || NEW_ROUTE;
+  $("nRota").replaceChildren(...[...new Set([...routes, NEW_ROUTE])].map(r => el("option", {value:r, textContent:r})));
+  $("nRota").value = chosen;
+}
+
+async function pushStore(id) {
+  if (!db || !canWrite || !pendingStores[id]) return;
+  const version = pendingStores[id];
+  try {
+    await db.doc("lojas/" + id).set(added[id]);
+    if (pendingStores[id] === version) delete pendingStores[id];
+    cloudError = false;
+  } catch (e) { cloudError = true; }
+  persistStores(); syncText();
+}
+function saveStore(id, x) {
+  added[id] = x;
+  pendingStores[id] = Date.now() + Math.random();
+  persistStores(); rebuildStores(); summary(); render(); syncText(); pushStore(id);
+}
+
+// sugestão de rota pelo texto do endereço (não usa mapa nem distância)
+const plain = t => norm(t || "").replace(/[.]/g, " ").replace(/\bjd\b/g, "jardim").replace(/\bpq\b/g, "parque").replace(/\s+/g, " ").trim();
+const street = address => plain((address || "").split(/,|\s-\s|\bn\s*[º°]/i)[0])
+  .replace(/^(avenida|av|rua|r|estrada|rodovia|rod|travessa|alameda)\s+/, "").replace(/\s+\d+$/, "").trim();
+function suggestRoute(address, bairro, city) {
+  const here = LOJAS.filter(l => plain(l.cidade) === plain(city));
+  const most = list => { const c = {}; list.forEach(l => c[l.rota] = (c[l.rota] || 0) + 1); return Object.keys(c).sort((a, b) => c[b] - c[a])[0]; };
+  const st = street(address), area = plain(bairro);
+  let found = st.length > 1 ? here.filter(l => street(l.end) === st) : [];
+  if (found.length) return {rota:most(found), why:"Sugerida: " + found[0].nome + " fica na mesma rua ou avenida."};
+  found = area ? here.filter(l => plain(l.bairro) === area) : [];
+  if (found.length) return {rota:most(found), why:"Sugerida: " + found[0].nome + " fica no mesmo bairro."};
+  // cidade só serve quando todas as lojas dela estão na mesma rota
+  if (here.length && new Set(here.map(l => l.rota)).size === 1) return {rota:here[0].rota, why:"Sugerida: já existe loja nessa cidade nesta rota."};
+  return {rota:NEW_ROUTE, why:plain(city) ? "Não achei loja na mesma rua ou bairro. Escolha a rota, se quiser." : ""};
+}
+let routeChosen = false;
+function suggest() {
+  if (routeChosen) return;
+  const hint = suggestRoute($("nEnd").value, $("nBairro").value, $("nCidade").value);
+  $("nRota").value = hint.rota; $("nWhy").textContent = hint.why;
+}
+["nEnd","nBairro","nCidade"].forEach(k => $(k).addEventListener("input", suggest));
+$("nRota").onchange = () => { routeChosen = true; $("nWhy").textContent = ""; };
+$("newForm").addEventListener("reset", () => { routeChosen = false; $("nWhy").textContent = ""; setTimeout(() => $("nRota").value = NEW_ROUTE); });
+
+const showForm = open => { $("newForm").hidden = !open; $("newButton").setAttribute("aria-expanded", open); $("nMsg").textContent = ""; };
+$("newButton").onclick = () => showForm($("newForm").hidden);
+$("nCancel").onclick = () => { $("newForm").reset(); showForm(false); };
+$("newForm").onsubmit = e => {
+  e.preventDefault();
+  const get = k => $(k).value.trim();
+  const x = {nome:get("nNome"), end:get("nEnd"), bairro:get("nBairro"), cidade:get("nCidade"), rota:$("nRota").value};
+  if (!x.nome || !x.end || !x.cidade) { $("nMsg").textContent = "Preencha nome, endereço e cidade."; return; }
+  if (LOJAS.some(l => norm(l.nome) === norm(x.nome) && norm(l.cidade) === norm(x.cidade))) { $("nMsg").textContent = "Já existe uma loja com esse nome nessa cidade."; return; }
+  const id = "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  $("newForm").reset(); showForm(false);
+  openId = id; $("route").value = ""; $("status").value = ""; $("search").value = "";
+  saveStore(id, x);
+  const card = $("c" + id); if (card) card.scrollIntoView({block:"start"});
+};
+
+function render() {
+  const rota = $("route").value, st = $("status").value, q = norm($("search").value);
+  const items = LOJAS.filter(l => (!rota || l.rota === rota) && (!st || (st === "revisar" ? !isConfirmed(l) : rec(l.id).status === st)) && norm(l.nome + " " + l.bairro + " " + l.cidade).includes(q));
+  const nodes = []; let last = "";
+  items.forEach(l => { if (l.rota !== last) { nodes.push(el("h2", {textContent:l.rota})); last = l.rota; } nodes.push(card(l)); });
+  $("list").replaceChildren(...(nodes.length ? nodes : [el("p", {className:"sub", textContent:"Nenhuma loja com esse filtro."})]));
+}
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+$("route").append(el("option", {value:"", textContent:"Todas as rotas"}), ...[...new Set(LOJAS.map(l => l.rota))].map(r => el("option", {value:r, textContent:r})));
+$("status").append(el("option", {value:"", textContent:"Todas as lojas"}), ...STATES.map(s => el("option", {value:s, textContent:s})), el("option", {value:"revisar", textContent:"A confirmar"}));
+$("route").onchange = $("status").onchange = $("search").oninput = render;
+rebuildStores();
+summary(); render();
+
+const typing = () => ["INPUT","TEXTAREA"].includes(document.activeElement.tagName) && $("list").contains(document.activeElement);
+let stale = false;
+addEventListener("focusout", () => setTimeout(() => { if (stale && !typing()) { stale = false; render(); } }, 300));
+
+function buildWorkbook() {
+  const wb = new ExcelJS.Workbook();
+  const sheet = (name, header, widths, rows) => {
+    const ws = wb.addWorksheet(name, {views:[{state:"frozen", ySplit:1}]});
+    ws.addRow(header); rows.forEach(x => ws.addRow(x));
+    ws.columns.forEach((c, i) => { c.width = widths[i] || 16; c.font = {name:"Arial", size:10}; c.alignment = {vertical:"top", wrapText:true}; });
+    ws.getRow(1).eachCell(c => { c.font = {name:"Arial", size:10, bold:true, color:{argb:"FFFFFFFF"}}; c.fill = {type:"pattern", pattern:"solid", fgColor:{argb:"FF007FB8"}}; });
+    ws.autoFilter = {from:{row:1, column:1}, to:{row:Math.max(1, rows.length + 1), column:header.length}};
+    return ws;
+  };
+  const typeName = Object.fromEntries(TYPES);
+  const equipment = [];
+  LOJAS.forEach(l => {
+    const r = rec(l.id);
+    TYPES.forEach(([k]) => itemsOf(r, k).filter(([, it]) => !isBlank(it)).forEach(([, it]) => equipment.push([l.rota, l.nome, l.cidade, typeName[k], shown(it.m) || "Não informado", shown(it.b) || "Não informado", it.q ?? 0, donoOf(l, r) || "Não informado"])));
+  });
+  sheet("Equipamentos", ["Rota","Condomínio","Cidade","Equipamento","Modelo","Marca","Quantidade","Os equipamentos são"], [32,30,18,18,28,18,12,32], equipment);
+
+  const br = d => d.split("-").reverse().join("/");
+  sheet("Lojas", ["ID","Rota","Parada","Condomínio","Cidade","Endereço","Estrutura na planilha","Tipo de estrutura","Comprimento (m)","Largura (m)","A estrutura é","Alugada de / investidor","Os equipamentos são","Equipamentos na planilha","Total de equipamentos","Visita","Data da visita","Dados confirmados em","Campos vazios","Observações","Alterado por","Alterado em"],
+    [6,32,8,30,18,48,24,18,15,12,24,24,32,24,14,12,14,18,30,40,18,18],
+    LOJAS.map(l => { const r = rec(l.id); return [l.id, l.rota, l.parada, l.nome, l.cidade, l.end, l.estrutura, sizeOf(l, r, "tipo"), sizeOf(l, r, "comp"), sizeOf(l, r, "larg"), situOf(l, r), quemOf(l, r), donoOf(l, r), l.dono, counted(r) ? qty(r) : "", r.status, br(r.date), isConfirmed(l) ? when(r.conf) : "", missing(l, r).map(k => FIELD[k]).join(", "), r.obs, who(r), when(r.at)]; }));
+
+  // resumo com fórmulas ligadas à aba Equipamentos
+  const groups = new Map();
+  equipment.forEach(x => {
+    const key = JSON.stringify([x[3], x[4], x[5], x[7]]);
+    groups.set(key, (groups.get(key) || 0) + x[6]);
+  });
+  const last = equipment.length + 1;
+  const keys = [...groups.keys()].sort();
+  const resumo = sheet("Resumo", ["Equipamento","Modelo","Marca","Os equipamentos são","Quantidade"], [18,28,18,32,12],
+    keys.map((key, i) => {
+      const n = i + 2;
+      // SUMPRODUCT compara o texto exato (SUMIFS trataria * e ? como curinga)
+      const f = "SUMPRODUCT((Equipamentos!$D$2:$D$" + last + "=A" + n + ")*(Equipamentos!$E$2:$E$" + last + "=B" + n + ")*(Equipamentos!$F$2:$F$" + last + "=C" + n + ")*(Equipamentos!$H$2:$H$" + last + "=D" + n + "),Equipamentos!$G$2:$G$" + last + ")";
+      return [...JSON.parse(key), {formula:f, result:groups.get(key)}];
+    }));
+  if (keys.length) {
+    const total = resumo.addRow(["Total", "", "", "", {formula:"SUM(E2:E" + (keys.length + 1) + ")", result:equipment.reduce((a, x) => a + x[6], 0)}]);
+    total.font = {name:"Arial", size:10, bold:true};
+  }
+  return wb;
+}
+
+// ---- conexão com o Supabase: o resto do app continua igual ----
+const CFG = window.MIH_CONFIG || {};
+const LOGIN_KEY = "mih-login";
+const readLogin = () => { try { return JSON.parse(localStorage.getItem(LOGIN_KEY) || "null"); } catch (e) { return null; } };
+const saveLogin = v => { try { v ? localStorage.setItem(LOGIN_KEY, JSON.stringify(v)) : localStorage.removeItem(LOGIN_KEY); } catch (e) {} };
+
+async function rpc(fn, args) {
+  const r = await fetch((CFG.url || "") + "/rest/v1/rpc/" + fn, {
+    method:"POST",
+    // chave nova (sb_publishable_...) vai só em "apikey"; chave antiga (JWT) vai também em "Authorization"
+    headers:Object.assign({"Content-Type":"application/json", apikey:CFG.key || ""}, /^eyJ/.test(CFG.key || "") ? {Authorization:"Bearer " + CFG.key} : {}),
+    body:JSON.stringify(args || {})
+  });
+  const text = await r.text();
+  let body = null; try { body = text ? JSON.parse(text) : null; } catch (e) {}
+  if (!r.ok) {
+    const err = new Error((body && body.message) || r.statusText);
+    err.denied = !!body && (body.code === "28000" || /acesso negado/i.test(body.message || ""));
+    throw err;
+  }
+  // o banco responde {"erro": ...} (e não um erro de rede) para que as tentativas erradas fiquem registradas
+  if (body && typeof body === "object" && body.erro) { const err = new Error(body.erro); err.denied = true; throw err; }
+  return body;
+}
+
+// mesma interface que o app já usava (collection/doc/onSnapshot), agora por consulta a cada 8 segundos
+function makeDb(login, onDenied) {
+  const auth = {p_nome:login.nome, p_pin:login.pin}, watchers = [];
+  let last = "", running = false;
+  const snap = rows => ({docs:(rows || []).map(r => ({id:r.id, data:() => r.dados}))});
+  async function poll() {
+    if (running) return;
+    running = true;
+    try {
+      const res = await rpc("app_listar", auth), wasDown = cloudError, now = JSON.stringify(res);
+      cloudError = false;
+      if (now !== last || wasDown) {
+        last = now;
+        watchers.forEach(w => w.ok(snap(w.col === "visitas" ? res.visitas : res.lojas)));
+      }
+      if (wasDown) pushAll();
+      syncText();
+    } catch (e) {
+      if (e.denied) onDenied();
+      else { cloudError = true; watchers.forEach(w => w.err && w.err(e)); syncText(); }
+    }
+    running = false;
+  }
+  const write = (col, id, body) => rpc(col === "visitas" ? "app_gravar_visita" : "app_gravar_loja",
+    Object.assign({}, auth, col === "visitas" ? {p_id:id, p_patch:body} : {p_id:id, p_dados:body}));
+  return {
+    collection: col => ({onSnapshot:(ok, err) => watchers.push({col, ok, err})}),
+    doc: path => { const [col, id] = path.split("/"); return {get:async () => ({exists:true}), update:body => write(col, id, body), set:body => write(col, id, body)}; },
+    start: () => {
+      poll(); setInterval(() => { if (!document.hidden) poll(); }, 8000);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+    }
+  };
+}
+
+const say = t => $("lmsg").textContent = t;
+async function showLogin(note) {
+  $("login").hidden = false; say(note || "");
+  try {
+    const list = await rpc("app_pessoas", {});
+    $("lname").replaceChildren(el("option", {value:"", textContent:"Escolha o seu nome"}), ...list.map(n => el("option", {value:n, textContent:n})));
+    if (!list.length) $("toSign").click();   // ninguém criou PIN ainda: já abre o primeiro acesso
+  } catch (e) { say("Sem conexão. Conecte-se à internet para entrar."); }
+}
+$("lf").onsubmit = async e => {
+  e.preventDefault();
+  const nome = $("lname").value, pin = $("lpin").value.trim();
+  if (!nome || !/^\d{4}$/.test(pin)) { say("Escolha o seu nome e digite o PIN de 4 números."); return; }
+  try {
+    if (await rpc("app_entrar", {p_nome:nome, p_pin:pin})) { saveLogin({nome, pin}); $("login").hidden = true; $("lpin").value = ""; run({nome, pin}); }
+    else say("PIN incorreto, ou muitas tentativas. Espere alguns minutos.");
+  } catch (e) { say("Sem conexão. Conecte-se à internet para entrar."); }
+};
+const sayUp = t => $("smsg").textContent = t;
+const ERROS = {
+  codigo:"Código da equipe incorreto, ou muitas tentativas. Espere alguns minutos.",
+  ja_existe:"Esse nome já tem PIN. Toque em \"Já tenho PIN\" para entrar, ou peça ao responsável para liberar um novo cadastro.",
+  nome:"Digite o seu nome (de 2 a 40 letras).",
+  pin:"O PIN precisa ter 4 números."
+};
+$("toSign").onclick = () => { $("lf").hidden = true; $("sf").hidden = false; sayUp(""); $("sname").focus(); };
+$("toIn").onclick = () => { $("sf").hidden = true; $("lf").hidden = false; say(""); };
+$("sf").onsubmit = async e => {
+  e.preventDefault();
+  const pin = $("spin").value.trim();
+  if (!/^\d{4}$/.test(pin)) { sayUp(ERROS.pin); return; }
+  if (pin !== $("spin2").value.trim()) { sayUp("Os dois PINs são diferentes."); return; }
+  try {
+    const r = await rpc("app_cadastrar", {p_nome:$("sname").value, p_pin:pin, p_codigo:$("scode").value});
+    if (typeof r !== "string" || r.startsWith("erro:")) { sayUp(ERROS[String(r).slice(5)] || "Não deu para cadastrar. Tente de novo."); return; }
+    saveLogin({nome:r, pin}); $("login").hidden = true;
+    ["spin", "spin2", "scode"].forEach(k => $(k).value = "");
+    run({nome:r, pin});
+  } catch (e) { sayUp("Sem conexão. Conecte-se à internet para se cadastrar."); }
+};
+
+// ---- avisos no celular (Web Push): o aparelho se inscreve e o banco manda a notificação ----
+const b64 = s => { const raw = atob((s + "=".repeat((4 - s.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...raw].map(c => c.charCodeAt(0))); };
+async function pushSetup(login) {
+  const btn = $("pushBtn"), hint = $("pushHint");
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const note = t => { hint.textContent = t; hint.hidden = !t; };
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    if (ios && !standalone) note("Para receber avisos no iPhone: toque em Compartilhar, depois em Adicionar à Tela de Início, e abra o app por esse ícone.");
+    return;
+  }
+  let reg, sub;
+  try { reg = await navigator.serviceWorker.ready; sub = await reg.pushManager.getSubscription(); } catch (e) { return; }
+  const paint = () => { btn.hidden = false; btn.textContent = sub ? "Avisos neste aparelho: ligados (toque para desligar)" : "Ativar avisos neste aparelho"; };
+  paint();
+  btn.onclick = async () => {
+    btn.disabled = true; note("");
+    try {
+      if (sub) {
+        await rpc("app_push_remover", {p_nome:login.nome, p_pin:login.pin, p_endpoint:sub.endpoint});
+        await sub.unsubscribe(); sub = null;
+      } else {
+        if (await Notification.requestPermission() !== "granted") { note("As notificações estão bloqueadas neste aparelho. Libere nas configurações do navegador ou do app e toque de novo."); return; }
+        const chave = await rpc("app_vapid", {});
+        if (!chave) { note("Os avisos ainda não foram preparados no banco."); return; }
+        sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64(chave)});
+        await rpc("app_push_salvar", {p_nome:login.nome, p_pin:login.pin, p_sub:sub.toJSON()});
+      }
+    } catch (e) { note("Não deu para mudar os avisos agora. Tente de novo."); }
+    finally { btn.disabled = false; paint(); }
+  };
+}
+
+let started = false;
+function run(login) {
+  if (started) return;
+  started = true;
+  me = login.nome; canWrite = true;
+  names = new Proxy({}, {get:(t, k) => typeof k === "string" ? (k === me ? "você" : k) : undefined, has:() => true});
+  db = makeDb(login, () => { saveLogin(null); location.reload(); });
+  syncText();
+  db.collection("lojas").onSnapshot(snap => {
+    snap.docs.forEach(d => { if (!pendingStores[d.id]) added[d.id] = Object.assign({}, d.data()); });
+    persistStores(); rebuildStores(); summary();
+    if (!typing()) render(); else stale = true;
+  }, () => { cloudError = true; syncText(); });
+  db.collection("visitas").onSnapshot(snap => {
+    snap.docs.forEach(d => merge(d.id, d.data()));
+    persist(); summary(); syncText();
+    if (typing()) stale = true; else render();
+  }, () => { cloudError = true; syncText(); });
+  pushAll(); db.start();
+  $("logout").hidden = false; $("logout").textContent = "Sair (" + me + ")";
+  $("logout").onclick = () => { saveLogin(null); location.reload(); };
+  pushSetup(login);
+  if (!window.ExcelJS) return;
+  $("export").hidden = false;
+  $("export").onclick = async () => {
+    const button = $("export");
+    try {
+      const day = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      const blob = new Blob([await buildWorkbook().xlsx.writeBuffer()], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+      const link = el("a", {href:URL.createObjectURL(blob), download:"inventario-mih-" + day + ".xlsx"});
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      button.textContent = "Baixar planilha Excel";
+    } catch (e) { button.textContent = "Não deu para baixar. Toque para tentar de novo"; }
+  };
+}
+
+(async () => {
+  const saved = readLogin();
+  if (saved) {
+    try { if (await rpc("app_entrar", {p_nome:saved.nome, p_pin:saved.pin})) { run(saved); return; } saveLogin(null); showLogin("O PIN mudou. Entre de novo."); return; }
+    catch (e) { if (!e.denied) { run(saved); return; } }   // sem sinal: segue com o login salvo e envia depois
+  }
+  showLogin();
+})();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+
+</body>
+</html>
